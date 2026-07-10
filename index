@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>행성별 체중 변환기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 폰트 로드 (우주 느낌의 영문 Orbitron 및 한글 Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 기본 배경 설정: 우주 공간 느낌의 딥 퍼플 & 블랙 그라데이션 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at bottom, #1b0a3a 0%, #0a0514 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 우주 타이틀 전용 폰트 적용 */
+        h1, .font-space {
+            font-family: 'Orbitron', 'Noto Sans KR', sans-serif;
+        }
+
+        /* 글래스모피즘(유리처럼 투명한) 디자인 스타일 */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 입력 창 글래스모피즘 스타일 및 포커스 효과 */
+        .glass-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: #a78bfa;
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        /* 별빛이 반짝이는 애니메이션 */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: twinkle infinite ease-in-out;
+        }
+
+        /* CSS로 구현한 입체감 있는 구체(행성) 디자인 */
+        .planet-sphere {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.5), 0 0 15px rgba(255,255,255,0.1);
+            transition: transform 0.5s ease;
+        }
+
+        /* 행성 카드에 마우스를 올렸을 때 회전 및 확대되는 인터랙션 */
+        .planet-card:hover .planet-sphere {
+            transform: rotate(15deg) scale(1.1);
+        }
+
+        /* 서서히 나타나는 페이드인 애니메이션 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* 커스텀 스크롤바 스타일링 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0514; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4c1d95; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7c3aed; 
+        }
+    </style>
+</head>
+<body class="relative">
+    <!-- 배경에 무작위로 생성될 별들이 담길 컨테이너 -->
+    <div id="stars-container" class="fixed inset-0 z-0 pointer-events-none"></div>
+
+    <div class="relative z-10 container mx-auto px-4 py-12 max-w-6xl flex flex-col min-height-screen-adjusted">
+        <!-- 메인 콘텐츠 영역 (푸터를 하단으로 밀기 위해 flex 구조 활용) -->
+        <div class="flex-grow">
+            <!-- 타이틀 헤더 영역 -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-300">
+                    SPACE WEIGHT
+                </h1>
+                <p class="text-gray-300 text-lg md:text-xl">행성별 체중 변환기</p>
+            </div>
+
+            <!-- 체중 입력 섹션 -->
+            <div class="max-w-md mx-auto mb-10 text-center">
+                <label for="earthWeight" class="block text-sm text-gray-400 mb-2">지구에서의 체중을 입력하세요 (kg)</label>
+                <div class="relative mb-3">
+                    <input 
+                        type="number" 
+                        id="earthWeight" 
+                        placeholder="예: 65" 
+                        class="glass-input w-full text-center text-3xl md:text-4xl py-4 rounded-2xl text-white placeholder-gray-600 font-space"
+                        min="0"
+                        step="any"
+                    >
+                    <span class="absolute right-6 top-1/2 transform -translate-y-1/2 text-gray-400 font-space text-xl">kg</span>
+                </div>
+                
+                <!-- 예외 처리: 경고 메시지 창 (처음에는 숨김 상태) -->
+                <div id="warning-message" class="hidden text-red-400 text-sm bg-red-950/40 border border-red-500/30 rounded-xl py-2 px-4 inline-block fade-in">
+                    올바른 체중을 입력해주세요.
+                </div>
+            </div>
+
+            <!-- 행성 클릭 시 상세 특징을 보여줄 정보 상자 (기본 숨김) -->
+            <div id="planet-detail-box" class="max-w-2xl mx-auto mb-12 glass rounded-3xl p-6 hidden fade-in border-purple-500/30">
+                <div class="flex flex-col sm:flex-row items-center gap-6">
+                    <div id="detail-emoji" class="text-6xl sm:text-7xl">🪐</div>
+                    <div class="text-center sm:text-left">
+                        <h4 id="detail-title" class="text-2xl font-bold text-purple-300 mb-2">행성을 선택해 보세요!</h4>
+                        <p id="detail-desc" class="text-gray-300 text-sm md:text-base leading-relaxed">카드를 클릭하면 해당 행성의 재미있는 특징 정보와 세부 중력 수치를 볼 수 있습니다.</p>
+                        <div class="mt-3 text-xs text-indigo-300 font-semibold" id="detail-stat"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 행성 카드들이 동적으로 생성되어 배치될 그리드 레이아웃 -->
+            <div id="planets-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- 자바스크립트를 통해 카드가 삽입됩니다. -->
+            </div>
+        </div>
+
+        <!-- 하단 푸터 (Footer) 영역 -->
+        <footer class="mt-16 pt-8 border-t border-white/10 text-center text-xs md:text-sm text-gray-500">
+            <p class="mb-1 text-gray-400">만든이: <span class="text-purple-300 font-bold">이세윤</span></p>
+            <p class="font-space text-gray-500">&copy; 2026 이세윤. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        // 행성 정보 배열 (ID, 이름, 중력 비율, 구체용 그라데이션, 이모지, 설명 문구)
+        const celestialBodies = [
+            { 
+                id: 'moon', 
+                name: '달 (Moon)', 
+                factor: 0.166, 
+                gradient: 'background: linear-gradient(145deg, #e2e8f0, #64748b)',
+                emoji: '🌕',
+                desc: '지구의 유일한 자연위성으로, 중력이 약해 대기가 거의 없습니다. 인간이 남긴 발자국이 풍화되지 않고 수백만 년 동안 그대로 유지됩니다.'
+            },
+            { 
+                id: 'mercury', 
+                name: '수성 (Mercury)', 
+                factor: 0.378, 
+                gradient: 'background: linear-gradient(145deg, #a3a3a3, #404040)',
+                emoji: '☄️',
+                desc: '태양과 가장 가까운 행성입니다. 대기가 매우 희박해 낮에는 무려 430도까지 치솟고, 밤에는 영하 180도까지 떨어지는 극단적인 환경을 가졌습니다.'
+            },
+            { 
+                id: 'venus', 
+                name: '금성 (Venus)', 
+                factor: 0.907, 
+                gradient: 'background: linear-gradient(145deg, #fcd34d, #b45309)',
+                emoji: '🟠',
+                desc: '지구와 크기, 질량이 가장 비슷하여 쌍둥이 행성이라 불립니다. 하지만 짙은 황산 구름과 극심한 이산화탄소 온실효과 때문에 태양계에서 가장 뜨겁습니다.'
+            },
+            { 
+                id: 'mars', 
+                name: '화성 (Mars)', 
+                factor: 0.377, 
+                gradient: 'background: linear-gradient(145deg, #f87171, #991b1b)',
+                emoji: '🔴',
+                desc: '토양에 산화철(녹슨 철) 성분이 많아 붉게 보입니다. 희박한 이산화탄소 대기를 가지고 있으며 계절의 변화와 거대한 화산, 그리고 얼어붙은 극관이 존재합니다.'
+            },
+            { 
+                id: 'jupiter', 
+                name: '목성 (Jupiter)', 
+                factor: 2.528, 
+                gradient: 'background: linear-gradient(145deg, #fdba74, #9a3412)',
+                emoji: '🪐',
+                desc: '태양계에서 가장 거대한 가스 거대 행성입니다. 지구보다 부피가 1,300배 이상 크며, 표면에 수백 년 동안 소용돌이치는 거대한 붉은 점(대적점)이 유명합니다.'
+            },
+            { 
+                id: 'saturn', 
+                name: '토성 (Saturn)', 
+                factor: 1.064, 
+                gradient: 'background: linear-gradient(145deg, #fef08a, #ca8a04)',
+                emoji: '🪐',
+                desc: '얼음 알갱이와 암석 먼지로 이루어진 매우 아름답고 선명한 고리 시스템을 가졌습니다. 평균 밀도가 물보다 낮아서, 토성을 담을 거대한 욕조가 있다면 물에 둥둥 뜰 것입니다.'
+            },
+            { 
+                id: 'uranus', 
+                name: '천왕성 (Uranus)', 
+                factor: 0.889, 
+                gradient: 'background: linear-gradient(145deg, #67e8f9, #0891b2)',
+                emoji: '💎',
+                desc: '자전축이 약 98도 누워 있어 마치 누운 채로 태양을 공전하는 독특한 얼음 거대 행성입니다. 대기 중 메탄 성분 때문에 연한 청록색 보석 빛을 띱니다.'
+            },
+            { 
+                id: 'neptune', 
+                name: '해왕성 (Neptune)', 
+                factor: 1.125, 
+                gradient: 'background: linear-gradient(145deg, #3b82f6, #1e3a8a)',
+                emoji: '🔵',
+                desc: '태양계에서 가장 먼 파란색 얼음 행성입니다. 시속 2,000km가 넘는 무시무시한 속도의 대기 강풍이 몰아치며 깊고 푸른 바다 같은 색상을 자아냅니다.'
+            }
+        ];
+
+        // 주요 DOM 요소 취득
+        const gridContainer = document.getElementById('planets-grid');
+        const inputField = document.getElementById('earthWeight');
+        const warningMessage = document.getElementById('warning-message');
+        const detailBox = document.getElementById('planet-detail-box');
+        const detailEmoji = document.getElementById('detail-emoji');
+        const detailTitle = document.getElementById('detail-title');
+        const detailDesc = document.getElementById('detail-desc');
+        const detailStat = document.getElementById('detail-stat');
+
+        let currentActiveCard = null; // 현재 활성화(선택)된 행성 카드 요소 보관 변수
+        let lastWeights = {}; // 이전 가중치 상태를 기억하여 부드러운 숫자 애니메이션 구현용
+
+        // 1. 행성 카드 목록 초기 렌더링 함수
+        function initCards() {
+            celestialBodies.forEach(body => {
+                const card = document.createElement('div');
+                card.id = `card-${body.id}`;
+                card.className = 'planet-card glass rounded-3xl p-6 flex flex-col items-center transform transition duration-300 hover:scale-105 hover:bg-white/10 cursor-pointer border border-white/10';
+                
+                card.innerHTML = `
+                    <div class="planet-sphere mb-4" style="${body.gradient}"></div>
+                    <h3 class="text-xl font-bold mb-1 flex items-center gap-2">
+                        <span>${body.emoji}</span> ${body.name}
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4 font-semibold">중력 비율: ${body.factor}x</p>
+                    <div class="mt-auto w-full text-center bg-black/30 py-3 rounded-xl border border-white/5">
+                        <span id="result-${body.id}" class="text-3xl font-space font-bold text-gray-500">0.00</span>
+                        <span class="text-sm text-gray-400 ml-1">kg</span>
+                    </div>
+                `;
+
+                // 각 카드 클릭 시 해당 행성 상세 정보 패널 호출
+                card.addEventListener('click', () => selectPlanet(body, card));
+                gridContainer.appendChild(card);
+                
+                // 이전 수치 캐시 초기화
+                lastWeights[body.id] = 0;
+            });
+        }
+
+        // 2. 특정 행성 클릭 시 상세 특징 정보를 업데이트하는 함수
+        function selectPlanet(body, cardElement) {
+            // 이전에 선택되어 있던 카드 테두리 스타일 초기화
+            if (currentActiveCard) {
+                currentActiveCard.classList.remove('border-purple-500', 'bg-white/10');
+                currentActiveCard.classList.add('border-white/10');
+            }
+            // 현재 누른 카드 보라색 강조 테두리 적용
+            cardElement.classList.remove('border-white/10');
+            cardElement.classList.add('border-purple-500', 'bg-white/10');
+            currentActiveCard = cardElement;
+
+            // 상세 데이터 매핑 및 바인딩
+            detailEmoji.innerText = body.emoji;
+            detailTitle.innerText = body.name;
+            detailDesc.innerText = body.desc;
+            
+            // 입력값 상태에 따른 계산 결과 텍스트 바인딩
+            const rawValue = inputField.value.trim();
+            const currentWeight = parseFloat(rawValue);
+
+            if (rawValue === "" || isNaN(currentWeight) || currentWeight <= 0) {
+                detailStat.innerText = `체중을 정상적으로 입력하시면 이곳에 실시간 결과 요약이 표시됩니다.`;
+            } else {
+                const calculated = (currentWeight * body.factor).toFixed(2);
+                detailStat.innerText = `지구 체중 (${currentWeight}kg) 기준 ➡️ 해당 행성에서의 체중: ${calculated}kg`;
+            }
+
+            // 디테일 박스 부드러운 페이드인 노출 처리
+            detailBox.classList.remove('hidden');
+            detailBox.classList.remove('fade-in');
+            void detailBox.offsetWidth; // 브라우저 Reflow 강제 발생시켜 애니메이션 초기화 트리거
+            detailBox.classList.add('fade-in');
+        }
+
+        // 3. 숫자가 끊기지 않고 차오르는 느낌의 카운팅 애니메이션 엔진
+        function animateNumber(element, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const currentValue = (progress * (end - start) + start).toFixed(2);
+                element.innerText = currentValue;
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // 4. 모든 카드 결과 값을 "0.00" 기본 상태로 초기화하는 헬퍼 함수
+        function resetResults() {
+            celestialBodies.forEach(body => {
+                const resultElement = document.getElementById(`result-${body.id}`);
+                resultElement.innerText = "0.00";
+                resultElement.classList.replace('text-purple-300', 'text-gray-500');
+                lastWeights[body.id] = 0;
+            });
+
+            // 현재 선택된 행성 디테일 정보창 요약 텍스트도 초기화
+            if (currentActiveCard) {
+                detailStat.innerText = `체중을 정상적으로 입력하시면 이곳에 실시간 결과 요약이 표시됩니다.`;
+            }
+        }
+
+        // 5. 사용자의 실시간 입력에 맞춰 계산 및 예외를 처리하는 코어 연산 함수
+        function calculateWeights() {
+            const rawValue = inputField.value; // 입력칸 날것의 텍스트 취득
+            
+            // [예외 처리 1] 빈 칸 입력 방지 로직
+            if (rawValue.trim() === "") {
+                warningMessage.classList.add('hidden'); // 경고 메시지 감춤
+                resetResults(); // 수치 초기화
+                return;
+            }
+
+            const earthWeight = parseFloat(rawValue);
+
+            // [예외 처리 2] 음수, 0, 올바르지 않은 숫자가 입력되었을 때의 경고 표시 로직
+            if (isNaN(earthWeight) || earthWeight <= 0) {
+                warningMessage.innerText = "올바른 체중을 입력해주세요 (0보다 큰 양수만 입력 가능)";
+                warningMessage.classList.remove('hidden'); // 커스텀 예외 알람 경고 노출
+                resetResults(); // 결과는 모두 기본 0.00으로 비워둠
+                return;
+            }
+
+            // 정상 범위 값 입력 시 경고 메시지 영역 감춤
+            warningMessage.classList.add('hidden');
+
+            // 행성별 중력 배율 연산 및 카운팅 효과 구현
+            celestialBodies.forEach(body => {
+                const resultElement = document.getElementById(`result-${body.id}`);
+                const prevWeight = lastWeights[body.id] || 0; // 이전에 계산되었던 수치 캐시값
+                const weightOnPlanet = parseFloat((earthWeight * body.factor).toFixed(2)); // 소수점 둘째자리 고정 변환
+                
+                resultElement.classList.replace('text-gray-500', 'text-purple-300');
+                
+                // 이전 결과 값부터 새로운 가중치 결과 값까지 부드럽게 300ms 동안 숫자 카운팅 시작
+                animateNumber(resultElement, prevWeight, weightOnPlanet, 300);
+                lastWeights[body.id] = weightOnPlanet; // 수치 업데이트 캐싱
+            });
+
+            // 만약 사용자가 행성을 누른 상태에서 무게를 바꾸고 있다면, 요약 정보창 텍스트도 실시간 갱신
+            if (currentActiveCard) {
+                const activeId = currentActiveCard.id.replace('card-', '');
+                const activeBody = celestialBodies.find(b => b.id === activeId);
+                if (activeBody) {
+                    const calculated = (earthWeight * activeBody.factor).toFixed(2);
+                    detailStat.innerText = `지구 체중 (${earthWeight}kg) 기준 ➡️ 해당 행성에서의 체중: ${calculated}kg`;
+                }
+            }
+        }
+
+        // 6. 환상적인 우주 공간 표현을 위해 수십 개의 별들을 화면에 동적 배치하는 함수
+        function generateStars() {
+            const container = document.getElementById('stars-container');
+            const starCount = 150; // 밤하늘에 수놓을 별 개수
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                
+                // 난수를 이용하여 별의 크기, 좌표, 투명도 변화 타이밍 무작위 분산
+                const size = Math.random() * 3 + 1;
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 100;
+                const delay = Math.random() * 5;
+                const duration = Math.random() * 3 + 2;
+
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${posX}vw`;
+                star.style.top = `${posY}vh`;
+                star.style.animationDelay = `${delay}s`;
+                star.style.animationDuration = `${duration}s`;
+                
+                // 별빛에 아주 미세하게 보라색, 하늘색 톤을 섞어 우주 가스 효과처럼 분위기 연출
+                const colors = ['#ffffff', '#e2e8f0', '#c7d2fe', '#ddd6fe'];
+                star.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+
+                container.appendChild(star);
+            }
+        }
+
+        // 입력 값 변경 감지 시 실시간으로 데이터 검증 및 계산 수행
+        inputField.addEventListener('input', calculateWeights);
+        
+        // 페이지 로드 완료 시 초기화 진행
+        window.onload = () => {
+            initCards();     // 카드 그리기
+            generateStars(); // 배경 우주 별 가동
+        };
+    </script>
+</body>
+</html>
